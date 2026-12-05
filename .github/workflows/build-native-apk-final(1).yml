@@ -1,0 +1,59 @@
+name: Build StickerR IA APK - Final Fix
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ["main"]
+    paths:
+      - "StickerR_IA_Native_Project_FINAL_FIX.zip"
+      - ".github/workflows/build-native-apk-final.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.13"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v4
+
+      - name: Install Android SDK 36
+        run: |
+          yes | sdkmanager --licenses
+          sdkmanager "platforms;android-36" "build-tools;36.0.0"
+
+      - name: Verify and extract corrected project
+        run: |
+          test -f StickerR_IA_Native_Project_FINAL_FIX.zip
+          unzip -t StickerR_IA_Native_Project_FINAL_FIX.zip
+          mkdir -p build-src
+          unzip -q StickerR_IA_Native_Project_FINAL_FIX.zip -d build-src
+          test -f build-src/app/src/main/java/com/stickerria/app/MainActivity.kt
+          grep -n "private fun card(): MaterialCardView" build-src/app/src/main/java/com/stickerria/app/MainActivity.kt
+
+      - name: Build debug APK
+        working-directory: build-src
+        run: gradle --no-daemon --stacktrace :app:assembleDebug
+
+      - name: Upload corrected APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: StickerR-IA-APK-FINAL-FIX
+          path: build-src/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
