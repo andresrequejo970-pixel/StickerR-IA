@@ -1,0 +1,2 @@
+# StickerR-IA
+Sticker  WhatsApp 
